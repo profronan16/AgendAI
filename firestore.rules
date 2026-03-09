@@ -1,0 +1,33 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper para verificar se está logado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verifica se o usuário é o dono do tenant (pelo ID do documento ou campo ownerId)
+    function isTenantOwner(tenantId) {
+      return isAuthenticated() && (request.auth.uid == tenantId || (resource != null && resource.data.ownerId == request.auth.uid));
+    }
+
+    // Regras para a coleção Tenants
+    match /tenants/{tenantId} {
+      // Permite ler e criar se estiver autenticado e o ID bater com o UID (ou for o dono)
+      allow read, create: if isAuthenticated() && (request.auth.uid == tenantId || request.auth.uid == request.resource.data.ownerId);
+      allow update, delete: if isTenantOwner(tenantId);
+      
+      // Sub-coleções (Serviços, Agendamentos, Clientes)
+      match /{allSubcollections=**} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == tenantId || get(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerId == request.auth.uid);
+      }
+    }
+
+    // Coleção Global de Clientes (para busca rápida via Cloud Functions)
+    match /customers/{customerId} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}

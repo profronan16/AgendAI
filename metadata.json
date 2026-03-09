@@ -1,0 +1,8 @@
+{
+  "name": "AgendAI MVP",
+  "description": "A multi-tenant conversational scheduling SaaS powered by Gemini AI and Firebase.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
